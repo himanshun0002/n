@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Database Stats - neeshu.ai{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-top: 2rem;
+    }
+    
+    .stat-card {
+        background: rgba(22, 8, 48, 0.4);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(210, 170, 255, 0.2);
+        border-radius: 30px;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .stat-value {
+        font-size: 3rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #e5b3ff, #b56eff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        margin: 1rem 0;
+    }
+    
+    .stat-label {
+        color: rgba(255,255,255,0.7);
+        font-size: 1.1rem;
+    }
+    
+    .wal-info {
+        background: rgba(0,0,0,0.3);
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+        font-family: monospace;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="stats-container">
+    <h1 class="dict-title">📊 Database Statistics</h1>
+    <p class="dict-subtitle">WAL mode enabled for optimal performance</p>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value" id="totalTranslations">-</div>
+            <div class="stat-label">Total Translations</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value" id="totalUntranslated">-</div>
+            <div class="stat-label">Pending Words</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value" id="mostSearched">-</div>
+            <div class="stat-label">Most Searched Word</div>
+            <div style="color: rgba(255,255,255,0.5);" id="mostSearchedCount"></div>
+        </div>
+    </div>
+    
+    <div class="wal-info">
+        <h3 style="color: #dbb5ff; margin-bottom: 1rem;">⚡ WAL Mode Status</h3>
+        <p>• Write-Ahead Logging enabled for better concurrency</p>
+        <p>• Multiple readers and one writer can operate simultaneously</p>
+        <p>• Improved performance for read-heavy operations</p>
+        <p>• Automatic checkpoint management</p>
+    </div>
+</div>
+
+<script>
+    fetch('/api/db_stats')
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('totalTranslations').textContent = data.total_translations;
+            document.getElementById('totalUntranslated').textContent = data.total_untranslated;
+            document.getElementById('mostSearched').textContent = data.most_searched_word || 'None';
+            document.getElementById('mostSearchedCount').textContent = 
+                data.most_searched_count ? `(${data.most_searched_count} searches)` : '';
+        });
+</script>
+{% endblock %}

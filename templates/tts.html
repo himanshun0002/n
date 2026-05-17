@@ -1,0 +1,749 @@
+{% extends "base.html" %}
+
+{% block title %}neeshu.ai - Text to Speech{% endblock %}
+
+{% block extra_css %}
+<style>
+    .tts-container {
+        max-width: 1000px;
+        margin: 2rem auto;
+        padding: 2rem;
+        background: rgba(30, 12, 48, 0.7);
+        backdrop-filter: blur(12px);
+        border-radius: 40px;
+        border: 1px solid rgba(210, 170, 255, 0.2);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .tts-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    .tts-header h1 {
+        font-size: 3rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #e5b3ff, #b56eff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        margin-bottom: 1rem;
+    }
+
+    .tts-header p {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 1.2rem;
+    }
+
+    .language-badge {
+        display: inline-block;
+        background: rgba(190, 120, 255, 0.2);
+        padding: 0.3rem 1rem;
+        border-radius: 30px;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        border: 1px solid rgba(190, 140, 255, 0.3);
+    }
+
+    .input-section {
+        margin-bottom: 2rem;
+    }
+
+    .text-input-area {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+
+    .text-input {
+        width: 100%;
+        min-height: 200px;
+        padding: 1.5rem;
+        background: rgba(20, 8, 35, 0.6);
+        border: 2px solid rgba(190, 120, 255, 0.3);
+        border-radius: 30px;
+        color: white;
+        font-size: 1.2rem;
+        line-height: 1.6;
+        resize: vertical;
+        transition: all 0.3s ease;
+        direction: auto;
+    }
+
+    .text-input.rtl {
+        direction: rtl;
+        text-align: right;
+    }
+
+    .text-input:focus {
+        outline: none;
+        border-color: #ac62ff;
+        box-shadow: 0 0 0 4px rgba(172, 98, 255, 0.2);
+    }
+
+    .text-input::placeholder {
+        color: rgba(255, 255, 255, 0.3);
+    }
+
+    .char-counter {
+        position: absolute;
+        bottom: 1rem;
+        right: 1.5rem;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 0.9rem;
+        background: rgba(0, 0, 0, 0.3);
+        padding: 0.3rem 1rem;
+        border-radius: 30px;
+    }
+
+    .controls {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        margin: 2rem 0;
+    }
+
+    .language-selector {
+        flex: 1;
+        min-width: 250px;
+        background: rgba(20, 8, 35, 0.6);
+        border: 1px solid rgba(190, 120, 255, 0.3);
+        border-radius: 60px;
+        padding: 0.8rem 1.5rem;
+        color: white;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    .language-selector:focus {
+        outline: none;
+        border-color: #ac62ff;
+    }
+
+    .language-selector option {
+        background: #1a0a2a;
+        color: white;
+    }
+
+    .speak-btn {
+        background: linear-gradient(135deg, #ac62ff, #882eff);
+        color: white;
+        border: none;
+        padding: 1rem 2.5rem;
+        border-radius: 60px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .speak-btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px #882eff;
+    }
+
+    .speak-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .download-btn {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 1rem 2rem;
+        border-radius: 60px;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .download-btn:hover {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .clear-btn {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 1rem 2rem;
+        border-radius: 60px;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .clear-btn:hover {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .audio-player {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: rgba(20, 8, 35, 0.4);
+        border-radius: 30px;
+        border: 1px solid rgba(190, 120, 255, 0.2);
+        display: none;
+    }
+
+    .audio-player.visible {
+        display: block;
+    }
+
+    .audio-player audio {
+        width: 100%;
+        outline: none;
+    }
+
+    .status-message {
+        text-align: center;
+        margin: 1rem 0;
+        padding: 1rem;
+        border-radius: 30px;
+        font-weight: 500;
+    }
+
+    .status-loading {
+        background: rgba(172, 98, 255, 0.2);
+        color: #ac62ff;
+    }
+
+    .status-success {
+        background: rgba(76, 175, 80, 0.2);
+        color: #4caf50;
+    }
+
+    .status-error {
+        background: rgba(244, 67, 54, 0.2);
+        color: #f44336;
+    }
+
+    .sample-texts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+        margin-top: 1.5rem;
+        justify-content: center;
+    }
+
+    .sample-btn {
+        background: rgba(190, 120, 255, 0.15);
+        border: 1px solid rgba(190, 120, 255, 0.3);
+        color: white;
+        padding: 0.6rem 1.2rem;
+        border-radius: 40px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .sample-btn:hover {
+        background: rgba(190, 120, 255, 0.3);
+        transform: scale(1.05);
+    }
+
+    .history-section {
+        margin-top: 3rem;
+        border-top: 1px solid rgba(190, 120, 255, 0.2);
+        padding-top: 2rem;
+    }
+
+    .history-section h3 {
+        color: white;
+        margin-bottom: 1.5rem;
+        font-size: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        max-height: 300px;
+        overflow-y: auto;
+        padding-right: 1rem;
+    }
+
+    .history-item {
+        background: rgba(20, 8, 35, 0.4);
+        border: 1px solid rgba(190, 120, 255, 0.2);
+        border-radius: 20px;
+        padding: 1rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.3s ease;
+    }
+
+    .history-item:hover {
+        background: rgba(30, 12, 48, 0.6);
+        border-color: rgba(190, 120, 255, 0.4);
+    }
+
+    .history-text {
+        color: white;
+        font-size: 1rem;
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-right: 1rem;
+    }
+
+    .history-actions {
+        display: flex;
+        gap: 0.8rem;
+    }
+
+    .history-btn {
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 30px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .history-btn:hover {
+        background: rgba(172, 98, 255, 0.3);
+    }
+
+    /* Scrollbar styling */
+    .history-list::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .history-list::-webkit-scrollbar-track {
+        background: rgba(20, 8, 35, 0.6);
+        border-radius: 10px;
+    }
+
+    .history-list::-webkit-scrollbar-thumb {
+        background: rgba(190, 120, 255, 0.3);
+        border-radius: 10px;
+    }
+
+    .history-list::-webkit-scrollbar-thumb:hover {
+        background: rgba(190, 120, 255, 0.5);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tts-container">
+    <div class="tts-header">
+        <h1>Text to Speech</h1>
+        <p>Powered by Google Text-to-Speech</p>
+        <span class="language-badge">Supports 50+ languages including Urdu, Arabic, Hindi</span>
+    </div>
+
+    <div class="input-section">
+        <div class="text-input-area">
+            <textarea 
+                id="textInput" 
+                class="text-input" 
+                placeholder="Type or paste your text here... (e.g., میز پر کتاب, Hello World, こんにちは)"
+                maxlength="500"
+            ></textarea>
+            <span id="charCounter" class="char-counter">0/500</span>
+        </div>
+
+        <div id="statusMessage" class="status-message" style="display: none;"></div>
+
+        <div class="audio-player" id="audioPlayer">
+            <audio id="audioElement" controls controlsList="nodownload">
+                Your browser does not support the audio element.
+            </audio>
+        </div>
+
+        <div class="controls">
+            <select id="languageSelect" class="language-selector">
+                <optgroup label="🇮🇳 South Asian Languages">
+                    <option value="ur-PK" selected>Urdu - اردو</option>
+                    <option value="hi-IN">Hindi - हिन्दी</option>
+                    <option value="bn-IN">Bengali - বাংলা</option>
+                    <option value="ta-IN">Tamil - தமிழ்</option>
+                    <option value="te-IN">Telugu - తెలుగు</option>
+                    <option value="mr-IN">Marathi - मराठी</option>
+                    <option value="gu-IN">Gujarati - ગુજરાતી</option>
+                    <option value="kn-IN">Kannada - ಕನ್ನಡ</option>
+                    <option value="ml-IN">Malayalam - മലയാളം</option>
+                    <option value="pa-IN">Punjabi - ਪੰਜਾਬੀ</option>
+                </optgroup>
+                <optgroup label="🌍 Middle Eastern Languages">
+                    <option value="ar-SA">Arabic - العربية</option>
+                    <option value="fa-IR">Persian - فارسی</option>
+                    <option value="ur-PK">Urdu - اردو</option>
+                    <option value="tr-TR">Turkish - Türkçe</option>
+                </optgroup>
+                <optgroup label="🌏 Asian Languages">
+                    <option value="zh-CN">Chinese - 中文</option>
+                    <option value="ja-JP">Japanese - 日本語</option>
+                    <option value="ko-KR">Korean - 한국어</option>
+                    <option value="th-TH">Thai - ไทย</option>
+                    <option value="vi-VN">Vietnamese - Tiếng Việt</option>
+                    <option value="id-ID">Indonesian - Bahasa Indonesia</option>
+                </optgroup>
+                <optgroup label="🇪🇺 European Languages">
+                    <option value="en-US">English (US) - 🇺🇸</option>
+                    <option value="en-GB">English (UK) - 🇬🇧</option>
+                    <option value="es-ES">Spanish - Español</option>
+                    <option value="fr-FR">French - Français</option>
+                    <option value="de-DE">German - Deutsch</option>
+                    <option value="it-IT">Italian - Italiano</option>
+                    <option value="pt-PT">Portuguese - Português</option>
+                    <option value="ru-RU">Russian - Русский</option>
+                    <option value="nl-NL">Dutch - Nederlands</option>
+                    <option value="pl-PL">Polish - Polski</option>
+                </optgroup>
+            </select>
+
+            <button id="speakBtn" class="speak-btn">
+                <i>🔊</i>
+                Generate Speech
+            </button>
+
+            <button id="downloadBtn" class="download-btn" style="display: none;">
+                <i>⬇️</i>
+                Download MP3
+            </button>
+
+            <button id="clearBtn" class="clear-btn">
+                <i>🗑️</i>
+                Clear
+            </button>
+        </div>
+
+        <div class="sample-texts">
+            <button class="sample-btn" onclick="setSampleText('میز پر کتاب')">📖 Urdu: "میز پر کتاب"</button>
+            <button class="sample-btn" onclick="setSampleText('السلام علیکم')">🕌 Arabic: "السلام علیکم"</button>
+            <button class="sample-btn" onclick="setSampleText('नमस्ते, आप कैसे हैं?')">🇮🇳 Hindi: "नमस्ते"</button>
+            <button class="sample-btn" onclick="setSampleText('Hello, how are you?')">🇬🇧 English</button>
+            <button class="sample-btn" onclick="setSampleText('Bonjour, comment allez-vous?')">🇫🇷 French</button>
+        </div>
+    </div>
+
+    <div class="history-section">
+        <h3>
+            <span>📜</span> Recent Speech History
+        </h3>
+        <div id="historyList" class="history-list">
+            <!-- History items will be populated here -->
+        </div>
+    </div>
+</div>
+
+<script>
+    const textInput = document.getElementById('textInput');
+    const charCounter = document.getElementById('charCounter');
+    const speakBtn = document.getElementById('speakBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const languageSelect = document.getElementById('languageSelect');
+    const statusMessage = document.getElementById('statusMessage');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const audioElement = document.getElementById('audioElement');
+    const historyList = document.getElementById('historyList');
+
+    let speechHistory = [];
+
+    // Load history from localStorage
+    function loadHistory() {
+        const saved = localStorage.getItem('tts_history_gtts');
+        if (saved) {
+            speechHistory = JSON.parse(saved).slice(0, 10);
+            renderHistory();
+        }
+    }
+
+    // Save to history
+    function addToHistory(text, lang, langName) {
+        const entry = {
+            text: text.substring(0, 50) + (text.length > 50 ? '...' : ''),
+            fullText: text,
+            lang: langName,
+            langCode: lang,
+            timestamp: new Date().toLocaleTimeString()
+        };
+        
+        speechHistory.unshift(entry);
+        if (speechHistory.length > 10) speechHistory.pop();
+        
+        localStorage.setItem('tts_history_gtts', JSON.stringify(speechHistory));
+        renderHistory();
+    }
+
+    // Render history
+    function renderHistory() {
+        if (!historyList) return;
+        
+        if (speechHistory.length === 0) {
+            historyList.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 2rem;">No speech history yet</div>';
+            return;
+        }
+
+        historyList.innerHTML = speechHistory.map((item, index) => {
+            const safeText = item.fullText.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            return `
+            <div class="history-item">
+                <span class="history-text" title="${item.fullText}">${item.text}</span>
+                <div class="history-actions">
+                    <span style="color: rgba(255,255,255,0.5); font-size: 0.8rem; margin-right: 1rem;">${item.lang} • ${item.timestamp}</span>
+                    <button class="history-btn" onclick="speakHistoryItem('${safeText}', '${item.langCode}')">
+                        <span>🔊</span> Speak
+                    </button>
+                    <button class="history-btn" onclick="useHistoryItem('${safeText}')">
+                        <span>📝</span> Use
+                    </button>
+                </div>
+            </div>
+        `}).join('');
+    }
+
+    // Use history item
+    window.useHistoryItem = function(text) {
+        textInput.value = text;
+        updateCharCount();
+        detectRTLAndAdjust();
+        textInput.focus();
+    };
+
+    // Speak history item
+    window.speakHistoryItem = function(text, langCode) {
+        textInput.value = text;
+        updateCharCount();
+        detectRTLAndAdjust();
+        
+        // Set language in selector
+        for (let i = 0; i < languageSelect.options.length; i++) {
+            if (languageSelect.options[i].value === langCode) {
+                languageSelect.selectedIndex = i;
+                break;
+            }
+        }
+        
+        setTimeout(() => generateSpeech(), 100);
+    };
+
+    // Set sample text
+    window.setSampleText = function(text) {
+        textInput.value = text;
+        updateCharCount();
+        detectRTLAndAdjust();
+        
+        // Auto-select language based on sample
+        if (text.includes('میز') || text.includes('السلام')) {
+            setSelectValue('ur-PK');
+        } else if (text.includes('नमस्ते')) {
+            setSelectValue('hi-IN');
+        } else if (text.includes('Bonjour')) {
+            setSelectValue('fr-FR');
+        } else if (text.includes('Hello')) {
+            setSelectValue('en-US');
+        }
+    };
+
+    function setSelectValue(value) {
+        for (let i = 0; i < languageSelect.options.length; i++) {
+            if (languageSelect.options[i].value === value) {
+                languageSelect.selectedIndex = i;
+                break;
+            }
+        }
+    }
+
+    // Detect RTL text
+    function detectRTL(text) {
+        const rtlRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+        return rtlRegex.test(text);
+    }
+
+    function detectRTLAndAdjust() {
+        const text = textInput.value;
+        if (detectRTL(text)) {
+            textInput.classList.add('rtl');
+        } else {
+            textInput.classList.remove('rtl');
+        }
+    }
+
+    // Update character counter
+    function updateCharCount() {
+        const length = textInput.value.length;
+        charCounter.textContent = `${length}/500`;
+        
+        if (length > 450) {
+            charCounter.style.color = '#ffaa00';
+        } else if (length > 490) {
+            charCounter.style.color = '#ff5555';
+        } else {
+            charCounter.style.color = 'rgba(255, 255, 255, 0.5)';
+        }
+    }
+
+    textInput.addEventListener('input', function() {
+        updateCharCount();
+        detectRTLAndAdjust();
+    });
+
+    // Show status message
+    function showStatus(message, type) {
+        statusMessage.textContent = message;
+        statusMessage.className = 'status-message';
+        statusMessage.classList.add(`status-${type}`);
+        statusMessage.style.display = 'block';
+    }
+
+    // Hide status
+    function hideStatus() {
+        statusMessage.style.display = 'none';
+    }
+
+    // Generate speech
+    async function generateSpeech() {
+        const text = textInput.value.trim();
+        
+        if (!text) {
+            showStatus('⚠️ Please enter some text', 'error');
+            return;
+        }
+
+        showStatus('🔄 Generating speech with Google TTS...', 'loading');
+        speakBtn.disabled = true;
+
+        try {
+            const response = await fetch('/api/tts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    text: text,
+                    lang: languageSelect.value
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                // Create audio from base64
+                const audioSrc = `data:audio/mp3;base64,${data.audio}`;
+                audioElement.src = audioSrc;
+                audioPlayer.classList.add('visible');
+                
+                // Show download button
+                downloadBtn.style.display = 'inline-flex';
+                
+                // Get selected language name
+                const selectedOption = languageSelect.options[languageSelect.selectedIndex];
+                const langName = selectedOption.text.split(' - ')[0] || selectedOption.text;
+                
+                showStatus('✅ Speech generated successfully!', 'success');
+                addToHistory(text, languageSelect.value, langName);
+                
+                // Auto-play
+                audioElement.play().catch(e => console.log('Auto-play prevented'));
+            } else {
+                showStatus(`❌ Error: ${data.error}`, 'error');
+            }
+        } catch (error) {
+            showStatus(`❌ Error: ${error.message}`, 'error');
+        } finally {
+            speakBtn.disabled = false;
+        }
+    }
+
+    // Download as MP3
+    async function downloadSpeech() {
+        const text = textInput.value.trim();
+        
+        if (!text) {
+            showStatus('⚠️ Please enter some text', 'error');
+            return;
+        }
+
+        try {
+            showStatus('🔄 Preparing download...', 'loading');
+            
+            const response = await fetch('/api/tts/download', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    text: text,
+                    lang: languageSelect.value
+                })
+            });
+
+            if (response.ok) {
+                // Create download link
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `speech_${languageSelect.value}_${Date.now()}.mp3`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                
+                showStatus('✅ Download started!', 'success');
+            } else {
+                showStatus('❌ Download failed', 'error');
+            }
+        } catch (error) {
+            showStatus(`❌ Error: ${error.message}`, 'error');
+        }
+    }
+
+    // Event listeners
+    speakBtn.addEventListener('click', generateSpeech);
+    downloadBtn.addEventListener('click', downloadSpeech);
+
+    clearBtn.addEventListener('click', function() {
+        textInput.value = '';
+        updateCharCount();
+        detectRTLAndAdjust();
+        audioPlayer.classList.remove('visible');
+        downloadBtn.style.display = 'none';
+        hideStatus();
+        audioElement.pause();
+        audioElement.currentTime = 0;
+    });
+
+    // Keyboard shortcut
+    textInput.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter') {
+            e.preventDefault();
+            generateSpeech();
+        }
+    });
+
+    // Initialize
+    updateCharCount();
+    loadHistory();
+    
+    // Set default Urdu sample
+    setTimeout(() => {
+        setSampleText('میز پر کتاب');
+    }, 500);
+</script>
+{% endblock %}

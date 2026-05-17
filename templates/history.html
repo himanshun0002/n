@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}Search History - neeshu.ai{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+
+    .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+
+    .history-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #e5b3ff, #b56eff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .filter-section {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .filter-btn {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(190, 140, 255, 0.2);
+        border-radius: 30px;
+        padding: 0.6rem 1.2rem;
+        color: white;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .filter-btn.active {
+        background: #ac62ff;
+        border-color: #ac62ff;
+    }
+
+    .filter-btn:hover {
+        background: rgba(190, 120, 255, 0.3);
+    }
+
+    .clear-btn {
+        background: rgba(255, 80, 80, 0.2);
+        border: 1px solid rgba(255, 80, 80, 0.3);
+        border-radius: 30px;
+        padding: 0.6rem 1.2rem;
+        color: #ff8080;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .clear-btn:hover {
+        background: rgba(255, 80, 80, 0.3);
+    }
+
+    .history-table {
+        background: rgba(22, 8, 48, 0.4);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(210, 170, 255, 0.2);
+        border-radius: 30px;
+        overflow: hidden;
+        margin-top: 2rem;
+    }
+
+    .history-row {
+        display: grid;
+        grid-template-columns: 2fr 2fr 1fr 1.5fr 1fr 0.5fr;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        align-items: center;
+    }
+
+    .history-header-row {
+        background: rgba(190, 120, 255, 0.1);
+        font-weight: 600;
+        color: #dbb5ff;
+    }
+
+    .status-badge {
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        text-align: center;
+        width: fit-content;
+    }
+
+    .status-found {
+        background: rgba(76, 175, 80, 0.2);
+        color: #4CAF50;
+        border: 1px solid rgba(76, 175, 80, 0.3);
+    }
+
+    .status-pending {
+        background: rgba(255, 193, 7, 0.2);
+        color: #ffc107;
+        border: 1px solid rgba(255, 193, 7, 0.3);
+    }
+
+    .status-not_found {
+        background: rgba(255, 87, 87, 0.2);
+        color: #ff5757;
+        border: 1px solid rgba(255, 87, 87, 0.3);
+    }
+
+    .delete-btn {
+        background: none;
+        border: none;
+        color: rgba(255,255,255,0.3);
+        cursor: pointer;
+        font-size: 1.2rem;
+        transition: 0.3s;
+    }
+
+    .delete-btn:hover {
+        color: #ff5757;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 2rem;
+    }
+
+    .page-btn {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(190, 140, 255, 0.2);
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        color: white;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .page-btn.active {
+        background: #ac62ff;
+    }
+
+    .page-btn:hover {
+        background: rgba(190, 120, 255, 0.3);
+    }
+
+    .stats-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: rgba(22, 8, 48, 0.4);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(210, 170, 255, 0.2);
+        border-radius: 20px;
+        padding: 1.5rem;
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #e3ccff;
+    }
+
+    .stat-label {
+        color: rgba(255,255,255,0.6);
+        margin-top: 0.5rem;
+    }
+
+    @media (max-width: 768px) {
+        .history-row {
+            grid-template-columns: 1fr;
+            gap: 0.5rem;
+        }
+        
+        .history-header-row {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <div class="history-header">
+        <h1 class="history-title">📜 Search History</h1>
+        
+        <div class="filter-section">
+            <button class="filter-btn active" onclick="filterHistory('all')">All</button>
+            <button class="filter-btn" onclick="filterHistory('found')">Found</button>
+            <button class="filter-btn" onclick="filterHistory('pending')">Pending</button>
+            <button class="filter-btn" onclick="filterHistory('not_found')">Not Found</button>
+            <button class="clear-btn" onclick="clearHistory()">Clear All</button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-cards">
+        <div class="stat-card">
+            <div class="stat-value" id="totalSearches">0</div>
+            <div class="stat-label">Total Searches</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="foundCount">0</div>
+            <div class="stat-label">Found</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="pendingCount">0</div>
+            <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="notFoundCount">0</div>
+            <div class="stat-label">Not Found</div>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="history-table">
+        <div class="history-row history-header-row">
+            <div>Word</div>
+            <div>Translation</div>
+            <div>Language</div>
+            <div>Searched At</div>
+            <div>Status</div>
+            <div>Action</div>
+        </div>
+        <div id="historyList"></div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" id="pagination"></div>
+</div>
+
+<script>
+    let currentPage = 1;
+    let currentFilter = 'all';
+    let totalPages = 1;
+
+    function loadHistory(page = 1) {
+        fetch(`/api/history?page=${page}&filter=${currentFilter}`)
+            .then(res => res.json())
+            .then(data => {
+                displayHistory(data.items);
+                updatePagination(data);
+                updateStats(data);
+                currentPage = data.current_page;
+                totalPages = data.pages;
+            });
+    }
+
+    function displayHistory(items) {
+        const container = document.getElementById('historyList');
+        
+        if (items.length === 0) {
+            container.innerHTML = `
+                <div class="history-row" style="justify-content: center; color: rgba(255,255,255,0.3);">
+                    No history found
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = items.map(item => `
+            <div class="history-row">
+                <div><strong>${item.word}</strong></div>
+                <div>${item.translation || '-'}</div>
+                <div>${item.language}</div>
+                <div>${item.searched_at}</div>
+                <div>
+                    <span class="status-badge status-${item.status}">
+                        ${item.status}
+                    </span>
+                </div>
+                <div>
+                    <button class="delete-btn" onclick="deleteHistoryItem(${item.id})" title="Delete">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function updatePagination(data) {
+        const container = document.getElementById('pagination');
+        let html = '';
+        
+        for (let i = 1; i <= data.pages; i++) {
+            html += `<button class="page-btn ${i === data.current_page ? 'active' : ''}" 
+                           onclick="loadHistory(${i})">${i}</button>`;
+        }
+        
+        container.innerHTML = html;
+    }
+
+    function updateStats(data) {
+        // Calculate stats from all pages (you might want a separate API for this)
+        fetch('/api/history?per_page=1000')
+            .then(res => res.json())
+            .then(allData => {
+                const items = allData.items;
+                document.getElementById('totalSearches').textContent = items.length;
+                document.getElementById('foundCount').textContent = items.filter(i => i.status === 'found').length;
+                document.getElementById('pendingCount').textContent = items.filter(i => i.status === 'pending').length;
+                document.getElementById('notFoundCount').textContent = items.filter(i => i.status === 'not_found').length;
+            });
+    }
+
+    function filterHistory(filter) {
+        currentFilter = filter;
+        
+        // Update active button
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+        
+        loadHistory(1);
+    }
+
+    function deleteHistoryItem(id) {
+        if (confirm('Delete this history item?')) {
+            fetch(`/api/history/${id}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        loadHistory(currentPage);
+                    }
+                });
+        }
+    }
+
+    function clearHistory() {
+        if (confirm('Clear all history? This cannot be undone.')) {
+            fetch('/api/history/clear', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        loadHistory(1);
+                    }
+                });
+        }
+    }
+
+    // Load history on page load
+    loadHistory();
+</script>
+{% endblock %}

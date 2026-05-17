@@ -1,0 +1,534 @@
+{% extends "base.html" %}
+
+{% block title %}neeshu.ai Translator - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 3rem;
+        position: relative;
+        z-index: 10;
+        max-width: 1300px;
+        margin: 0 auto;
+        padding: 2rem;
+        min-height: calc(100vh - 90px);
+    }
+
+    /* left content */
+    .left {
+        flex: 1 1 450px;
+        max-width: 620px;
+        animation: fadeUp 1s ease-out;
+    }
+
+    .badge {
+        display: inline-block;
+        background: rgba(190, 120, 255, 0.18);
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(190, 140, 255, 0.3);
+        padding: 0.5rem 1.4rem;
+        border-radius: 60px;
+        font-weight: 500;
+        letter-spacing: 0.8px;
+        font-size: 0.9rem;
+        margin-bottom: 1.8rem;
+        color: #dbb5ff;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    }
+
+    .badge i {
+        font-style: normal;
+        margin-right: 6px;
+        font-size: 1.1rem;
+    }
+
+    .title {
+        font-size: clamp(2.8rem, 8vw, 4.8rem);
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        text-shadow: 0 4px 25px rgba(157, 78, 221, 0.6);
+    }
+
+    .gradient-text {
+        background: linear-gradient(135deg, #e5b3ff, #b56eff, #c473ff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        display: inline-block;
+        filter: drop-shadow(0 0 12px #cc88ff);
+    }
+
+    .desc {
+        font-size: 1.2rem;
+        margin: 2rem 0 2.5rem 0;
+        opacity: 0.85;
+        max-width: 520px;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(2px);
+    }
+
+    .button-group {
+        display: flex;
+        gap: 1.2rem;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 0.9rem 2.5rem;
+        border-radius: 60px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 1.05rem;
+        transition: all 0.3s;
+        border: 1px solid transparent;
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .btn-primary {
+        background: #ac62ff;
+        color: white;
+        border-image: none;
+        cursor: pointer;
+    }
+    .btn-primary:hover {
+        background: #b87aff;
+        transform: scale(1.04);
+        box-shadow: 0 0 25px #c08aff;
+        border-color: rgba(255,255,255,0.4);
+    }
+
+    .btn-outline {
+        background: transparent;
+        border: 1.5px solid rgba(255, 255, 255, 0.5);
+        color: white;
+        backdrop-filter: blur(5px);
+    }
+    .btn-outline:hover {
+        border-color: #c08aff;
+        background: rgba(160, 100, 255, 0.15);
+        transform: scale(1.02);
+        box-shadow: 0 0 30px rgba(180, 100, 255, 0.4);
+    }
+
+    /* glassmorphism card */
+    .translation-card {
+        flex: 0 0 400px;
+        background: rgba(22, 8, 48, 0.4);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(210, 170, 255, 0.2);
+        border-radius: 42px;
+        padding: 2.2rem 1.8rem;
+        box-shadow: 0 35px 80px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(180, 130, 255, 0.2) inset;
+        transition: transform 0.3s;
+        animation: floatIn 1.3s ease;
+    }
+
+    .translation-card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(200, 140, 255, 0.5);
+        box-shadow: 0 40px 90px #1d0033;
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 2rem;
+    }
+    .lang-indicator {
+        background: rgba(255,255,255,0.06);
+        padding: 0.4rem 1.2rem;
+        border-radius: 50px;
+        border: 1px solid rgba(255,255,255,0.05);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 500;
+    }
+    .lang-indicator span {
+        color: #c394ff;
+    }
+    .swap-icon {
+        background: rgba(255,255,255,0.08);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    .swap-icon:hover {
+        background: rgba(190, 120, 255, 0.3);
+        transform: rotate(180deg);
+    }
+
+    .input-area, .output-area {
+        background: rgba(8, 2, 20, 0.7);
+        border-radius: 28px;
+        padding: 1.5rem 1.2rem;
+        border: 1px solid rgba(190, 140, 255, 0.2);
+        margin-bottom: 1rem;
+        transition: 0.2s;
+    }
+    .input-area:focus-within, .output-area:focus-within {
+        border-color: #b77eff;
+        box-shadow: 0 0 18px #6a2cbd;
+    }
+
+    .label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        opacity: 0.5;
+        margin-bottom: 0.5rem;
+    }
+
+    .text-display {
+        font-size: 1.3rem;
+        font-weight: 500;
+        word-break: break-word;
+        min-height: 3rem;
+    }
+    .text-display[contenteditable="true"] {
+        outline: none;
+        caret-color: #b77eff;
+    }
+    .text-display[contenteditable="true"]:empty:before {
+        content: attr(placeholder);
+        color: rgba(255,255,255,0.3);
+        font-weight: 400;
+    }
+
+    .output-display {
+        color: #e3ccff;
+        font-size: 1.3rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .output-display i {
+        font-size: 1rem;
+        opacity: 0.7;
+    }
+
+    .card-footer {
+        margin-top: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .language-tag {
+        display: flex;
+        gap: 8px;
+        color: #b994ff;
+        font-size: 0.9rem;
+    }
+
+    .pill {
+        background: rgba(255,255,255,0.04);
+        padding: 0.4rem 1rem;
+        border-radius: 40px;
+        border: 1px solid rgba(255,255,255,0.07);
+    }
+
+    .action-icon {
+        background: rgba(255,255,255,0.05);
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        border: 1px solid rgba(255,255,255,0.1);
+        transition: 0.2s;
+        cursor: pointer;
+    }
+    .action-icon:hover {
+        background: #882eff2e;
+        border-color: #cb9bff;
+    }
+
+    /* micro shape */
+    .micro-shape {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(200, 130, 255, 0.15);
+        filter: blur(16px);
+        z-index: 1;
+    }
+    .shape-left {
+        width: 150px;
+        height: 150px;
+        top: 20%;
+        left: 5%;
+    }
+    .shape-right {
+        width: 220px;
+        height: 220px;
+        bottom: 5%;
+        right: 8%;
+        background: rgba(180, 80, 255, 0.1);
+    }
+
+    @keyframes fadeUp {
+        0% { opacity: 0; transform: translateY(30px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floatIn {
+        0% { opacity: 0; transform: scale(0.96) translateY(40px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .welcome-message {
+        background: rgba(190, 120, 255, 0.1);
+        padding: 0.5rem 1.5rem;
+        border-radius: 60px;
+        border: 1px solid rgba(190, 140, 255, 0.2);
+        margin-bottom: 1rem;
+        display: inline-block;
+    }
+
+    @media (max-width: 950px) {
+        .dashboard-container {
+            justify-content: center;
+            text-align: center;
+        }
+        .left {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .desc {
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .button-group {
+            justify-content: center;
+        }
+        .translation-card {
+            flex-basis: 480px;
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- LEFT SIDE: personalized welcome -->
+    <div class="left">
+        <div class="welcome-message">
+            👋 Welcome back, <strong>{{ name }}</strong>!
+        </div>
+        <div class="badge">
+            <i>✦</i> BREAKING LANGUAGE BARRIERS
+        </div>
+        <div class="title">
+            Speak <span class="gradient-text">Any Language</span><br>
+            Instantly
+        </div>
+        <div class="desc">
+            Real‑time neural translation powered by advanced AI. 
+            Seamless, secure, and built for the connected world.
+        </div>
+        <div class="button-group">
+            <button class="btn btn-primary" onclick="translateText()">
+                <span>🚀</span> Translate now
+            </button>
+            <a href="#" class="btn btn-outline">
+                <span>✨</span> History
+            </a>
+        </div>
+        <!-- stats -->
+        <div style="margin-top: 2rem; font-size: 0.9rem; opacity: 0.5; display: flex; gap: 1.2rem; flex-wrap: wrap;">
+            <span>🌐 40+ languages</span>
+            <span>⚡ 0.2s latency</span>
+            <span>🔐 end‑to‑end encrypted</span>
+        </div>
+    </div>
+
+    <!-- RIGHT SIDE: interactive translator card -->
+    <div class="translation-card">
+        <div class="card-header">
+            <div class="lang-indicator" onclick="toggleLanguage('source')">
+                <span id="source-lang">EN</span> <span style="opacity:0.6;">▼</span>
+            </div>
+            <div class="swap-icon" onclick="swapLanguages()">⇄</div>
+            <div class="lang-indicator" onclick="toggleLanguage('target')">
+                <span id="target-lang">ES</span> <span style="opacity:0.6;">▼</span>
+            </div>
+        </div>
+
+        <!-- input area -->
+        <div class="input-area">
+            <div class="label">source (type here)</div>
+            <div class="text-display" id="source-text" contenteditable="true" 
+                 placeholder="Type something...">Hello, how are you?</div>
+        </div>
+
+        <!-- output area -->
+        <div class="output-area">
+            <div class="label">translation</div>
+            <div class="output-display">
+                <span id="translation-result">Hola, ¿cómo estás?</span>
+                <span style="margin-left: auto; font-size: 1rem; cursor: pointer;" 
+                      onclick="speakText()">🔊</span>
+            </div>
+        </div>
+
+        <!-- footer -->
+        <div class="card-footer">
+            <div class="language-tag">
+                <span class="pill" id="auto-detect">auto‑detect: EN</span>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="action-icon" onclick="copyTranslation()" title="copy translation">📋</div>
+                <div class="action-icon" onclick="speakText()" title="listen">🎧</div>
+                <div class="action-icon" onclick="showMore()" title="more">⋮</div>
+            </div>
+        </div>
+
+        <!-- features -->
+        <div style="height: 2px; width: 100%; background: linear-gradient(90deg, transparent, #b77eff, transparent); margin-top: 1.2rem; opacity: 0.5;"></div>
+        <p style="font-size: 0.75rem; margin-top: 0.8rem; opacity: 0.45; display: flex; gap: 1rem;">
+            <span>⚡ instant neural net</span>
+            <span>🌍 22 languages offline</span>
+        </p>
+    </div>
+</div>
+
+<!-- micro shapes -->
+<div class="micro-shape shape-left"></div>
+<div class="micro-shape shape-right"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Simple translation simulation (demo purposes)
+    const translations = {
+        'en-es': {
+            'Hello, how are you?': 'Hola, ¿cómo estás?',
+            'Good morning': 'Buenos días',
+            'Thank you': 'Gracias',
+            'Goodbye': 'Adiós',
+            'I love you': 'Te quiero'
+        },
+        'es-en': {
+            'Hola, ¿cómo estás?': 'Hello, how are you?',
+            'Buenos días': 'Good morning',
+            'Gracias': 'Thank you',
+            'Adiós': 'Goodbye',
+            'Te quiero': 'I love you'
+        }
+    };
+
+    let currentSourceLang = 'EN';
+    let currentTargetLang = 'ES';
+
+    function translateText() {
+        const sourceText = document.getElementById('source-text').innerText.trim();
+        const sourceLang = currentSourceLang.toLowerCase();
+        const targetLang = currentTargetLang.toLowerCase();
+        const key = `${sourceLang}-${targetLang}`;
+        
+        let translated = 'Translation not available';
+        
+        if (translations[key] && translations[key][sourceText]) {
+            translated = translations[key][sourceText];
+        } else if (sourceText.toLowerCase().includes('hello')) {
+            translated = targetLang === 'es' ? 'Hola' : 'Hello';
+        } else {
+            // Simulate translation by reversing (just for demo)
+            translated = `[${currentTargetLang}] ` + sourceText.split('').reverse().join('');
+        }
+        
+        document.getElementById('translation-result').innerText = translated;
+        document.getElementById('auto-detect').innerText = `auto‑detect: ${currentSourceLang}`;
+    }
+
+    function swapLanguages() {
+        // Swap language codes
+        [currentSourceLang, currentTargetLang] = [currentTargetLang, currentSourceLang];
+        document.getElementById('source-lang').innerText = currentSourceLang;
+        document.getElementById('target-lang').innerText = currentTargetLang;
+        
+        // Swap text
+        const sourceText = document.getElementById('source-text').innerText;
+        const targetText = document.getElementById('translation-result').innerText;
+        document.getElementById('source-text').innerText = targetText;
+        document.getElementById('translation-result').innerText = sourceText;
+        
+        translateText(); // Re-translate
+    }
+
+    function toggleLanguage(type) {
+        const langs = ['EN', 'ES', 'FR', 'DE', 'IT', 'JA', 'KO', 'ZH'];
+        const currentElem = type === 'source' ? 'source-lang' : 'target-lang';
+        const current = document.getElementById(currentElem).innerText;
+        const currentIndex = langs.indexOf(current);
+        const nextIndex = (currentIndex + 1) % langs.length;
+        
+        if (type === 'source') {
+            currentSourceLang = langs[nextIndex];
+            document.getElementById('source-lang').innerText = currentSourceLang;
+        } else {
+            currentTargetLang = langs[nextIndex];
+            document.getElementById('target-lang').innerText = currentTargetLang;
+        }
+        
+        translateText();
+    }
+
+    function copyTranslation() {
+        const translation = document.getElementById('translation-result').innerText;
+        navigator.clipboard.writeText(translation).then(() => {
+            alert('Translation copied to clipboard!');
+        });
+    }
+
+    function speakText() {
+        const text = document.getElementById('translation-result').innerText;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = currentTargetLang === 'EN' ? 'en-US' : 
+                        currentTargetLang === 'ES' ? 'es-ES' : 'en-US';
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function showMore() {
+        alert('More options coming soon!\n• Save to history\n• Share translation\n• Report issue');
+    }
+
+    // Auto-translate on input
+    document.getElementById('source-text').addEventListener('input', function() {
+        setTimeout(translateText, 500);
+    });
+
+    // Prevent Enter from creating new lines
+    document.getElementById('source-text').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            translateText();
+        }
+    });
+
+    // Initial translation
+    setTimeout(translateText, 100);
+</script>
+{% endblock %}

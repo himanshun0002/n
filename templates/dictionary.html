@@ -1,0 +1,766 @@
+{% extends "base.html" %}
+
+{% block title %}neeshu.ai - Dictionary Translator{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dictionary-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+        min-height: calc(100vh - 90px);
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+
+    /* Header Section */
+    .dict-header {
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+    .dict-title {
+        font-size: 2.8rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #e5b3ff, #b56eff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        margin-bottom: 0.5rem;
+    }
+
+    .dict-subtitle {
+        color: rgba(255,255,255,0.7);
+        font-size: 1.1rem;
+    }
+
+    /* Search Section */
+    .search-section {
+        background: rgba(22, 8, 48, 0.4);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(210, 170, 255, 0.2);
+        border-radius: 60px;
+        padding: 2rem;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    .search-box {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .language-selector {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(190, 140, 255, 0.3);
+        border-radius: 50px;
+        padding: 0.8rem 1.5rem;
+        color: white;
+        font-size: 1rem;
+        cursor: pointer;
+        outline: none;
+        min-width: 150px;
+    }
+
+    .language-selector option {
+        background: #1a0b2e;
+        color: white;
+    }
+
+    .word-input {
+        flex: 1;
+        background: rgba(8, 2, 20, 0.7);
+        border: 1px solid rgba(190, 140, 255, 0.2);
+        border-radius: 50px;
+        padding: 1rem 1.5rem;
+        color: white;
+        font-size: 1.1rem;
+        outline: none;
+        transition: 0.3s;
+    }
+
+    .word-input:focus {
+        border-color: #b77eff;
+        box-shadow: 0 0 18px #6a2cbd;
+    }
+
+    .search-btn {
+        background: #ac62ff;
+        border: none;
+        border-radius: 50px;
+        padding: 1rem 2.5rem;
+        color: white;
+        font-weight: 600;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+
+    .search-btn:hover {
+        background: #b87aff;
+        transform: scale(1.02);
+        box-shadow: 0 0 25px #c08aff;
+    }
+
+    /* Result Card */
+    .result-card {
+        background: rgba(22, 8, 48, 0.6);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(210, 170, 255, 0.2);
+        border-radius: 42px;
+        padding: 2rem;
+        margin-top: 1rem;
+        animation: slideUp 0.5s ease;
+        display: none;
+    }
+
+    .result-card.show {
+        display: block;
+    }
+
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .word-pair {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font-size: 1.3rem;
+    }
+
+    .source-word {
+        color: #e5b3ff;
+        font-weight: 600;
+    }
+
+    .arrow {
+        color: rgba(255,255,255,0.3);
+    }
+
+    .target-word {
+        color: white;
+        font-weight: 700;
+        font-size: 1.8rem;
+    }
+
+    .translation-meta {
+        display: flex;
+        gap: 1rem;
+        color: rgba(255,255,255,0.5);
+        font-size: 0.9rem;
+    }
+
+    .result-body {
+        margin: 2rem 0;
+    }
+
+    .translation-display {
+        background: rgba(8, 2, 20, 0.5);
+        border-radius: 30px;
+        padding: 2rem;
+        text-align: center;
+    }
+
+    .translation-text {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #e3ccff;
+        margin-bottom: 1rem;
+    }
+
+    .translation-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1.5rem;
+    }
+
+    .action-btn {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 40px;
+        padding: 0.8rem 1.5rem;
+        color: white;
+        cursor: pointer;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .action-btn:hover {
+        background: #882eff2e;
+        border-color: #cb9bff;
+    }
+
+    /* Add Translation Form (for untranslated words) */
+    .add-translation-form {
+        background: rgba(190, 120, 255, 0.1);
+        border-radius: 30px;
+        padding: 1.5rem;
+        margin-top: 1.5rem;
+        border: 1px solid rgba(190, 140, 255, 0.3);
+    }
+
+    .add-translation-form h3 {
+        color: #dbb5ff;
+        margin-bottom: 1rem;
+    }
+
+    .translation-input-group {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .translation-input {
+        flex: 1;
+        background: rgba(8, 2, 20, 0.7);
+        border: 1px solid rgba(190, 140, 255, 0.2);
+        border-radius: 30px;
+        padding: 1rem 1.2rem;
+        color: white;
+        outline: none;
+    }
+
+    .translation-input:focus {
+        border-color: #b77eff;
+    }
+
+    .save-btn {
+        background: #4CAF50;
+        border: none;
+        border-radius: 30px;
+        padding: 1rem 2rem;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .save-btn:hover {
+        background: #45a049;
+        transform: scale(1.02);
+    }
+
+    /* Queue Message */
+    .queue-message {
+        background: rgba(255, 193, 7, 0.15);
+        border: 1px solid rgba(255, 193, 7, 0.3);
+        border-radius: 30px;
+        padding: 1.5rem;
+        text-align: center;
+        color: #ffc107;
+    }
+
+    /* Two Column Layout */
+    .two-column {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-top: 2rem;
+    }
+
+    /* Untranslated Words List */
+    .untranslated-section, .recent-section {
+        background: rgba(22, 8, 48, 0.4);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(210, 170, 255, 0.2);
+        border-radius: 30px;
+        padding: 1.5rem;
+    }
+
+    .section-title {
+        font-size: 1.3rem;
+        color: #dbb5ff;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .word-list {
+        list-style: none;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .word-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.8rem;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        transition: 0.2s;
+    }
+
+    .word-item:hover {
+        background: rgba(255,255,255,0.02);
+    }
+
+    .word-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .word-english {
+        color: white;
+        font-weight: 500;
+    }
+
+    .word-meta {
+        font-size: 0.8rem;
+        color: rgba(255,255,255,0.4);
+    }
+
+    .word-status {
+        font-size: 0.8rem;
+        padding: 0.2rem 0.8rem;
+        border-radius: 20px;
+        background: rgba(255,255,255,0.1);
+    }
+
+    .status-pending {
+        color: #ffc107;
+    }
+    .status-completed {
+        color: #4CAF50;
+    }
+
+    .recent-word {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.8rem;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .recent-pair {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .recent-english {
+        color: #e5b3ff;
+    }
+
+    .recent-translated {
+        color: white;
+        font-weight: 500;
+    }
+
+    .search-count {
+        font-size: 0.8rem;
+        color: rgba(255,255,255,0.3);
+    }
+
+    @media (max-width: 768px) {
+        .two-column {
+            grid-template-columns: 1fr;
+        }
+        
+        .search-box {
+            flex-direction: column;
+        }
+        
+        .search-btn {
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .word-input {
+            width: 100%;
+        }
+        
+        .language-selector {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dictionary-container">
+    <!-- Header -->
+    <div class="dict-header">
+        <h1 class="dict-title">📖 Dictionary Translator</h1>
+        <p class="dict-subtitle">Search English words and get translations from your personal database</p>
+    </div>
+
+    <!-- Search Section -->
+    <div class="search-section">
+        <div class="search-box">
+            <select id="targetLanguage" class="language-selector">
+                <option value="Spanish">🇪🇸 Spanish</option>
+                <option value="French">🇫🇷 French</option>
+                <option value="German">🇩🇪 German</option>
+                <option value="Italian">🇮🇹 Italian</option>
+                <option value="Japanese">🇯🇵 Japanese</option>
+                <option value="Korean">🇰🇷 Korean</option>
+                <option value="Chinese">🇨🇳 Chinese</option>
+                <option value="Russian">🇷🇺 Russian</option>
+            </select>
+            
+            <input type="text" id="searchWord" class="word-input" 
+                   placeholder="Enter English word..." autocomplete="off">
+            
+            <button class="search-btn" onclick="searchWord()">
+                <span>🔍</span> Search
+            </button>
+        </div>
+    </div>
+
+    <!-- Result Card (initially hidden) -->
+    <div id="resultCard" class="result-card">
+        <div class="result-header">
+            <div class="word-pair">
+                <span class="source-word" id="sourceWordDisplay">hello</span>
+                <span class="arrow">→</span>
+                <span class="target-word" id="targetLangDisplay">Spanish</span>
+            </div>
+            <div class="translation-meta">
+                <span id="searchCount">🔍 Searched 5 times</span>
+                <span id="addedDate">📅 Added 2024-01-15</span>
+            </div>
+        </div>
+        
+        <div class="result-body">
+            <div id="translationFound" style="display: none;">
+                <div class="translation-display">
+                    <div class="translation-text" id="translationText">hola</div>
+                    <div class="translation-actions">
+                        <button class="action-btn" onclick="copyTranslation()">
+                            <span>📋</span> Copy
+                        </button>
+                        <button class="action-btn" onclick="speakTranslation()">
+                            <span>🔊</span> Listen
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="translationNotFound" style="display: none;">
+                <div class="queue-message">
+                    <h3>⏳ Word not in dictionary</h3>
+                    <p>This word has been added to the translation queue.</p>
+                </div>
+                
+                <div class="add-translation-form">
+                    <h3>✨ Add Translation Now</h3>
+                    <p style="color: rgba(255,255,255,0.6); margin-bottom: 1rem;">
+                        Know the translation? Add it to your dictionary:
+                    </p>
+                    <div class="translation-input-group">
+                        <input type="text" id="newTranslation" class="translation-input" 
+                               placeholder="Enter translation...">
+                        <button class="save-btn" onclick="addTranslation()">
+                            Save Translation
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="translationInQueue" style="display: none;">
+                <div class="queue-message">
+                    <h3>📝 Already in Queue</h3>
+                    <p id="queueMessage">This word is pending translation.</p>
+                    <div style="margin-top: 1rem;">
+                        <button class="action-btn" onclick="showAddForm()">
+                            Add Translation Anyway
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two Column Layout for Lists -->
+    <div class="two-column">
+        <!-- Untranslated Words Queue -->
+        <div class="untranslated-section">
+            <h2 class="section-title">
+                <span>⏳</span> Translation Queue
+            </h2>
+            <ul id="untranslatedList" class="word-list">
+                <li style="color: rgba(255,255,255,0.3); text-align: center; padding: 2rem;">
+                    Loading...
+                </li>
+            </ul>
+        </div>
+
+        <!-- Recent Translations -->
+        <div class="recent-section">
+            <h2 class="section-title">
+                <span>🔥</span> Most Searched
+            </h2>
+            <ul id="recentTranslationsList" class="word-list">
+                <li style="color: rgba(255,255,255,0.3); text-align: center; padding: 2rem;">
+                    Loading...
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentSearchWord = '';
+let currentTargetLang = 'Spanish';
+let currentTranslationId = null;
+
+// Search function
+function searchWord() {
+    const word = document.getElementById('searchWord').value.trim().toLowerCase();
+    const language = document.getElementById('targetLanguage').value;
+    
+    if (!word) {
+        alert('Please enter a word to search');
+        return;
+    }
+    
+    currentSearchWord = word;
+    currentTargetLang = language;
+    
+    fetch('/api/search_word', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            word: word,
+            language: language
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        showResult(data);
+        loadUntranslatedWords();
+        loadRecentTranslations();
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error searching for word');
+    });
+}
+
+// Show result based on response
+function showResult(data) {
+    const resultCard = document.getElementById('resultCard');
+    const translationFound = document.getElementById('translationFound');
+    const translationNotFound = document.getElementById('translationNotFound');
+    const translationInQueue = document.getElementById('translationInQueue');
+    
+    // Update display elements
+    document.getElementById('sourceWordDisplay').textContent = currentSearchWord;
+    document.getElementById('targetLangDisplay').textContent = currentTargetLang;
+    
+    if (data.found) {
+        // Translation found
+        document.getElementById('translationText').textContent = data.translation;
+        document.getElementById('searchCount').textContent = `🔍 Searched ${data.times_searched} times`;
+        document.getElementById('addedDate').textContent = `📅 Added ${data.created_at}`;
+        
+        translationFound.style.display = 'block';
+        translationNotFound.style.display = 'none';
+        translationInQueue.style.display = 'none';
+        
+        currentTranslationId = data.id;
+    } else if (data.in_queue) {
+        // In queue
+        document.getElementById('queueMessage').textContent = 
+            `Word "${currentSearchWord}" is ${data.status || 'pending'} translation.`;
+        
+        translationFound.style.display = 'none';
+        translationNotFound.style.display = 'none';
+        translationInQueue.style.display = 'block';
+    } else {
+        // Not found
+        translationFound.style.display = 'none';
+        translationNotFound.style.display = 'block';
+        translationInQueue.style.display = 'none';
+    }
+    
+    resultCard.classList.add('show');
+}
+
+// Add new translation
+function addTranslation() {
+    const translatedWord = document.getElementById('newTranslation').value.trim();
+    
+    if (!translatedWord) {
+        alert('Please enter a translation');
+        return;
+    }
+    
+    fetch('/api/add_translation', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            english_word: currentSearchWord,
+            translated_word: translatedWord,
+            language: currentTargetLang
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            document.getElementById('newTranslation').value = '';
+            // Refresh the search to show the new translation
+            searchWord();
+            loadUntranslatedWords();
+            loadRecentTranslations();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error adding translation');
+    });
+}
+
+// Show add translation form from queue
+function showAddForm() {
+    document.getElementById('translationNotFound').style.display = 'block';
+    document.getElementById('translationInQueue').style.display = 'none';
+}
+
+// Copy translation to clipboard
+function copyTranslation() {
+    const text = document.getElementById('translationText').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        alert('Translation copied to clipboard!');
+    });
+}
+
+// Speak translation
+function speakTranslation() {
+    const text = document.getElementById('translationText').textContent;
+    const utterance = new SpeechSynthesisUtterance(text);
+    
+    // Set language based on target language
+    const langMap = {
+        'Spanish': 'es-ES',
+        'French': 'fr-FR',
+        'German': 'de-DE',
+        'Italian': 'it-IT',
+        'Japanese': 'ja-JP',
+        'Korean': 'ko-KR',
+        'Chinese': 'zh-CN',
+        'Russian': 'ru-RU'
+    };
+    
+    utterance.lang = langMap[currentTargetLang] || 'en-US';
+    window.speechSynthesis.speak(utterance);
+}
+
+// Load untranslated words
+function loadUntranslatedWords() {
+    fetch('/api/untranslated_words')
+    .then(response => response.json())
+    .then(words => {
+        const list = document.getElementById('untranslatedList');
+        
+        if (words.length === 0) {
+            list.innerHTML = '<li style="color: rgba(255,255,255,0.3); text-align: center; padding: 2rem;">✨ No words in queue</li>';
+            return;
+        }
+        
+        list.innerHTML = words.map(word => `
+            <li class="word-item">
+                <div class="word-info">
+                    <span class="word-english">${word.word}</span>
+                    <span class="word-meta">${word.language} • ${word.created_at}</span>
+                </div>
+                <span class="word-status status-${word.status}">${word.status}</span>
+            </li>
+        `).join('');
+    });
+}
+
+// Load recent translations
+function loadRecentTranslations() {
+    fetch('/api/recent_translations')
+    .then(response => response.json())
+    .then(translations => {
+        const list = document.getElementById('recentTranslationsList');
+        
+        if (translations.length === 0) {
+            list.innerHTML = '<li style="color: rgba(255,255,255,0.3); text-align: center; padding: 2rem;">📚 No translations yet</li>';
+            return;
+        }
+        
+        list.innerHTML = translations.map(t => `
+            <li class="recent-word">
+                <div class="recent-pair">
+                    <span class="recent-english">${t.english}</span>
+                    <span>→</span>
+                    <span class="recent-translated">${t.translated}</span>
+                </div>
+                <span class="search-count">${t.searches} searches</span>
+            </li>
+        `).join('');
+    });
+}
+
+// Load on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadRecentHistory();
+    loadUntranslatedWords();
+    loadRecentTranslations();
+    
+    // Add enter key support
+    document.getElementById('searchWord').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchWord();
+        }
+    });
+});
+// Add this to the existing dictionary.html script section
+function loadRecentHistory() {
+    fetch('/api/history?per_page=5')
+        .then(res => res.json())
+        .then(data => {
+            const historyList = document.getElementById('recentHistory');
+            if (historyList && data.items.length > 0) {
+                historyList.innerHTML = data.items.map(item => `
+                    <li class="recent-word" onclick="useSuggestion('${item.word}')">
+                        <div class="recent-pair">
+                            <span class="recent-english">${item.word}</span>
+                            <span>→</span>
+                            <span class="recent-translated">${item.translation || 'pending'}</span>
+                        </div>
+                        <span class="search-count">${item.status}</span>
+                    </li>
+                `).join('');
+            }
+        });
+}
+
+// Handle suggestion clicks
+function useSuggestion(word) {
+    document.getElementById('searchWord').value = word;
+    searchWord();
+}
+</script>
+{% endblock %}
